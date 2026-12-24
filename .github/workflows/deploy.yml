@@ -35,20 +35,20 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
       - name: Build, test and build the image
         run: ./gradlew build bootBuildImage
-      # Workload identity federation trades this run's GitHub token for a Google one, so no key is stored. The provider
-      # only accepts runs on main of this repository.
+      # Workload identity federation trades this run's GitHub token for a Google one, so no key is stored. Only runs
+      # on main of this repository can act as the deploy account.
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v3
         with:
           project_id: ${{ secrets.GCP_PROJECT_ID }}
-          workload_identity_provider: projects/${{ secrets.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/github/providers/dot-tracker
+          workload_identity_provider: projects/${{ secrets.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/apps/providers/github
           service_account: dot-tracker-deploy@${{ secrets.GCP_PROJECT_ID }}.iam.gserviceaccount.com
       - name: Set up gcloud
         uses: google-github-actions/setup-gcloud@v3
       - name: Push the image
         run: |
           gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
-          IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/dot-tracker/dot-tracker:$(git rev-parse --short HEAD)"
+          IMAGE="$REGION-docker.pkg.dev/$PROJECT_ID/apps/dot-tracker:$(git rev-parse --short HEAD)"
           docker tag dot-tracker:latest "$IMAGE"
           docker push "$IMAGE"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
